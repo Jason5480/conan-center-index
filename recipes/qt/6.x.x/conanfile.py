@@ -177,8 +177,8 @@ class QtConan(ConanFile):
         if self.settings.os == "Windows":
             self.options.opengl = "dynamic"
             del self.options.with_gssapi
-        elif self.settings.os in ["Android", "iOS"]:
-            # These platforms have OpenGL ES only
+        elif self.settings.os in ["Android", "iOS", "Emscripten"]:
+            # These platforms have OpenGL ES only (WebGL in a browser)
             self.options.opengl = "es2"
         if self.settings.os != "Linux":
             self.options.qtwayland = False
@@ -926,12 +926,12 @@ class QtConan(ConanFile):
 
     @property
     def _keeps_qt_cmake_package(self):
-        # A static Qt links its plugins, their initializers, the QML plugins an app imports
-        # (qmlimportscanner), and its platform's link options (WebAssembly's -s flags, for instance)
-        # through its own CMake package, which CMakeDeps' targets cannot reproduce. So a static Qt keeps
-        # it, and consumers find it (cmake_find_mode none); its Find modules reach the dependencies
-        # through CMakeDeps, as Qt's own build does.
-        return not self.options.shared
+        # A static Qt for WebAssembly links its plugins, their initializers, the QML plugins an app
+        # imports (qmlimportscanner), and its platform's link options (-sMAX_WEBGL_VERSION, ...) through
+        # its own CMake package, which CMakeDeps' targets cannot reproduce. So it keeps that package,
+        # and consumers find it (cmake_find_mode none); its Find modules reach the dependencies through
+        # CMakeDeps, as Qt's own build does.
+        return self.settings.os == "Emscripten" and not self.options.shared
 
     @property
     def _cmake_qt6_targets_included_file(self):
@@ -972,7 +972,7 @@ class QtConan(ConanFile):
         rm(self, "ensure_pro_file.cmake", self.package_folder, recursive=True)
         os.remove(os.path.join(self.package_folder, "libexec" if self.settings.os != "Windows" else "bin", "qt-cmake-private-install.cmake"))
 
-        # A static Qt keeps every module's CMake files (_keeps_qt_cmake_package)
+        # A static Qt for WebAssembly keeps every module's CMake files (_keeps_qt_cmake_package)
         pruned_modules = [] if self._keeps_qt_cmake_package else os.listdir(os.path.join(self.package_folder, "lib", "cmake"))
         for m in pruned_modules:
             if os.path.isfile(os.path.join(self.package_folder, "lib", "cmake", m, f"{m}Macros.cmake")):
@@ -1102,10 +1102,9 @@ class QtConan(ConanFile):
             # Consumers load Qt's own Qt6Config.cmake (see _keeps_qt_cmake_package); the tools come
             # from this file, as through CMakeDeps' build modules for a shared Qt.
             extras = f'\ninclude("${{CMAKE_CURRENT_LIST_DIR}}/../../../{self._cmake_executables_file.replace(os.sep, "/")}")\n'
-            if self.settings.os == "Emscripten":
-                # Qt's qt.toolchain.cmake includes these (_qt_test_emscripten_version, which
-                # Qt6WasmMacros.cmake calls); with Conan, the emsdk package provides the toolchain instead
-                extras += 'include("${CMAKE_CURRENT_LIST_DIR}/QtPublicWasmToolchainHelpers.cmake")\n'
+            # Qt's qt.toolchain.cmake includes these (_qt_test_emscripten_version, which Qt6WasmMacros.cmake
+            # calls); with Conan, the emsdk package provides the toolchain instead
+            extras += 'include("${CMAKE_CURRENT_LIST_DIR}/QtPublicWasmToolchainHelpers.cmake")\n'
             save(self, os.path.join(self.package_folder, "lib", "cmake", "Qt6", "Qt6ConfigExtras.cmake"),
                  extras, append=True)
 
