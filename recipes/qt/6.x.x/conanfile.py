@@ -1,4 +1,5 @@
 import configparser
+import functools
 import glob
 import os
 import platform
@@ -367,86 +368,91 @@ class QtConan(ConanFile):
         cmake_layout(self, src_folder="src")
 
     def requirements(self):
-        self.requires("zlib/[>=1.2.11 <2]")
+        requires = self.requires
+        if self._keeps_qt_cmake_package:
+            # Qt's own CMake package looks its dependencies up as Qt's build does, and some of its
+            # Find modules require their include directories (FindWrapSystemSQLite3, ...PCRE2)
+            requires = functools.partial(self.requires, transitive_headers=True)
+        requires("zlib/[>=1.2.11 <2]")
         if self.options.openssl:
-            self.requires("openssl/[>=1.1 <4]")
+            requires("openssl/[>=1.1 <4]")
         if self.options.with_pcre2:
-            self.requires("pcre2/10.42")
+            requires("pcre2/10.42")
         if self.options.get_safe("with_vulkan"):
             # Note: the versions of vulkan-loader and moltenvk
             #       must be exactly part of the same Vulkan SDK version
             #       do not update either without checking both
             #       require exactly the same version of vulkan-headers
-            self.requires("vulkan-loader/1.3.239.0")
-            self.requires("vulkan-headers/1.3.239.0", transitive_headers=True)
+            requires("vulkan-loader/1.3.239.0")
+            requires("vulkan-headers/1.3.239.0", transitive_headers=True)
             if is_apple_os(self):
-                self.requires("moltenvk/1.2.2")
+                requires("moltenvk/1.2.2")
         if self.options.with_glib:
-            self.requires("glib/2.78.3")
+            requires("glib/2.78.3")
         if self.options.with_doubleconversion and not self.options.multiconfiguration:
-            self.requires("double-conversion/3.3.0")
+            requires("double-conversion/3.3.0")
         if self.options.get_safe("with_freetype", False) and not self.options.multiconfiguration:
-            self.requires("freetype/[>=2.13 <3]")
+            requires("freetype/[>=2.13 <3]")
         if self.options.get_safe("with_fontconfig", False):
-            self.requires("fontconfig/2.15.0")
+            requires("fontconfig/2.15.0")
         if self.options.get_safe("with_icu", False):
-            self.requires("icu/[>=74.2]")
+            requires("icu/[>=74.2]")
         if self.options.get_safe("with_harfbuzz", False) and not self.options.multiconfiguration:
-            self.requires("harfbuzz/[>=8.3.0]")
+            requires("harfbuzz/[>=8.3.0]")
         if self.options.get_safe("with_libjpeg", False) and not self.options.multiconfiguration:
             if self.options.with_libjpeg == "libjpeg-turbo":
-                self.requires("libjpeg-turbo/[~3]")
+                requires("libjpeg-turbo/[~3]")
             else:
-                self.requires("libjpeg/[>=9e]")
+                requires("libjpeg/[>=9e]")
         if self.options.get_safe("with_libpng", False) and not self.options.multiconfiguration:
-            self.requires("libpng/[>=1.6 <2]")
+            requires("libpng/[>=1.6 <2]")
         if self.options.with_sqlite3 and not self.options.multiconfiguration:
-            self.requires("sqlite3/[>=3.45.0 <4]")
+            requires("sqlite3/[>=3.45.0 <4]")
         if self.options.get_safe("with_mysql", False):
-            self.requires("libmysqlclient/8.1.0")
+            requires("libmysqlclient/8.1.0")
         if self.options.with_pq:
-            self.requires("libpq/[>=15.4 <18]")
+            requires("libpq/[>=15.4 <18]")
         if self.options.with_odbc:
             if self.settings.os != "Windows":
-                self.requires("odbc/2.3.11")
+                requires("odbc/2.3.11")
         if self.options.get_safe("with_openal", False):
-            self.requires("openal-soft/1.22.2")
+            requires("openal-soft/1.22.2")
         if self.options.get_safe("with_libalsa", False):
-            self.requires("libalsa/1.2.10")
+            requires("libalsa/1.2.10")
         if self.options.get_safe("with_x11") or self.options.qtwayland:
-            self.requires("xkbcommon/1.5.0")
+            requires("xkbcommon/1.5.0")
         if self.options.get_safe("with_x11", False):
-            self.requires("xorg/system")
+            requires("xorg/system")
         if self.options.get_safe("with_egl"):
-            self.requires("egl/system")
+            requires("egl/system")
         if self.settings.os != "Windows" and self.options.get_safe("opengl", "no") != "no":
-            self.requires("opengl/system")
+            requires("opengl/system")
         if self.options.with_zstd:
-            self.requires("zstd/[>=1.5 <1.6]")
+            requires("zstd/[>=1.5 <1.6]")
         if self.options.qtwayland:
-            self.requires("wayland/1.22.0")
+            requires("wayland/1.22.0")
         if self.options.with_brotli:
-            self.requires("brotli/1.1.0")
+            requires("brotli/1.1.0")
         if self.options.get_safe("qtwebengine") and self.settings.os == "Linux":
-            self.requires("expat/[>=2.6.2 <3]")
-            self.requires("opus/1.4")
-            self.requires("xorg-proto/2022.2")
-            self.requires("libxshmfence/1.3")
-            self.requires("nss/3.93")
-            self.requires("libdrm/2.4.119")
+            requires("expat/[>=2.6.2 <3]")
+            requires("opus/1.4")
+            requires("xorg-proto/2022.2")
+            requires("libxshmfence/1.3")
+            requires("nss/3.93")
+            requires("libdrm/2.4.119")
         if self.options.get_safe("with_ffmpeg", False):
-            self.requires("ffmpeg/[>=7.1 <10]")
+            requires("ffmpeg/[>=7.1 <10]")
         if self.options.get_safe("with_gstreamer", False):
-            self.requires("gstreamer/1.19.2")
-            self.requires("gst-plugins-base/1.19.2")
+            requires("gstreamer/1.19.2")
+            requires("gst-plugins-base/1.19.2")
         if self.options.get_safe("with_pulseaudio", False):
-            self.requires("pulseaudio/14.2")
+            requires("pulseaudio/14.2")
         if self.options.with_dbus:
-            self.requires("dbus/1.15.8")
+            requires("dbus/1.15.8")
         if self.settings.os in ['Linux', 'FreeBSD'] and self.options.with_gssapi:
-            self.requires("krb5/1.21.2")
+            requires("krb5/1.21.2")
         if self.options.get_safe("with_md4c", False):
-            self.requires("md4c/[>=0.4.8 <1]") # stable API since 0.3x as per md4c wiki
+            requires("md4c/[>=0.4.8 <1]") # stable API since 0.3x as per md4c wiki
 
     def build_requirements(self):
         self.tool_requires("cmake/[>=3.25]")
@@ -657,9 +663,10 @@ class QtConan(ConanFile):
             tc.cache_variables["QT_HOST_PATH"] = self.dependencies.direct_build["qt"].package_folder
             # Stand-in for Qt6<Module>Tools - which is loaded for the executable targets
             tc.cache_variables["CMAKE_PROJECT_Qt_INCLUDE"] = self._generate_host_tools_file()
-            if self.settings.os not in ["Android", "iOS"]:
+            if self.settings.os not in ["Android", "iOS", "Emscripten"]:
                 # Ensure tools for host are always built. Android and iOS cannot run them, and there Qt
-                # builds executables as app libraries, so building the tools fails configure.
+                # builds executables as app libraries, so building the tools fails configure. Emscripten
+                # builds them as .js/.wasm, which the build cannot run either.
                 tc.cache_variables["QT_FORCE_BUILD_TOOLS"] = True
 
         tc.variables["FEATURE_pkg_config"] = "ON"
@@ -918,6 +925,15 @@ class QtConan(ConanFile):
         return os.path.join("lib", "cmake", "Qt6Core", "conan_qt_qt6_metatypes.cmake")
 
     @property
+    def _keeps_qt_cmake_package(self):
+        # A static Qt links its plugins, their initializers, the QML plugins an app imports
+        # (qmlimportscanner), and its platform's link options (WebAssembly's -s flags, for instance)
+        # through its own CMake package, which CMakeDeps' targets cannot reproduce. So a static Qt keeps
+        # it, and consumers find it (cmake_find_mode none); its Find modules reach the dependencies
+        # through CMakeDeps, as Qt's own build does.
+        return not self.options.shared
+
+    @property
     def _cmake_qt6_targets_included_file(self):
         return os.path.join("lib", "cmake", "Qt6Core", "conan_qt_qt6_targets_included.cmake")
 
@@ -940,8 +956,9 @@ class QtConan(ConanFile):
             known_policies.update(re.findall(r"^(set\(QT_KNOWN_POLICY_QTP\d+ TRUE\))\r?$", load(self, config), re.MULTILINE))
         save(self, os.path.join(self.package_folder, "lib", "cmake", "Qt6Core", "conan_qt_qt6_policies.cmake"),
              "".join(f"{line}\n" for line in sorted(known_policies)))
-        for mask in ["Find*.cmake", "*Config.cmake", "*-config.cmake"]:
-            rm(self, mask, self.package_folder, recursive=True, excludes="Qt6HostInfoConfig.cmake")
+        if not self._keeps_qt_cmake_package:
+            for mask in ["Find*.cmake", "*Config.cmake", "*-config.cmake"]:
+                rm(self, mask, self.package_folder, recursive=True, excludes="Qt6HostInfoConfig.cmake")
         # The Qt6<Module>Config.cmake files deleted above set __qt_<Module>_targets_file_included once their
         # targets exist, and Qt6<Module>ConfigExtras.cmake attaches its finalizers (QML deployment, Android)
         # only then. Set it for every module whose extras CMakeDeps includes.
@@ -955,7 +972,9 @@ class QtConan(ConanFile):
         rm(self, "ensure_pro_file.cmake", self.package_folder, recursive=True)
         os.remove(os.path.join(self.package_folder, "libexec" if self.settings.os != "Windows" else "bin", "qt-cmake-private-install.cmake"))
 
-        for m in os.listdir(os.path.join(self.package_folder, "lib", "cmake")):
+        # A static Qt keeps every module's CMake files (_keeps_qt_cmake_package)
+        pruned_modules = [] if self._keeps_qt_cmake_package else os.listdir(os.path.join(self.package_folder, "lib", "cmake"))
+        for m in pruned_modules:
             if os.path.isfile(os.path.join(self.package_folder, "lib", "cmake", m, f"{m}Macros.cmake")):
                 continue
             if glob.glob(os.path.join(self.package_folder, "lib", "cmake", m, "QtPublic*Helpers.cmake")):
@@ -1021,7 +1040,7 @@ class QtConan(ConanFile):
             targets.append("repc")
         if self.options.get_safe("qtscxml"):
             targets.append("qscxmlc")
-        if cross_building(self) and self.settings.os in ["Android", "iOS"]:
+        if cross_building(self) and self.settings.os in ["Android", "iOS", "Emscripten"]:
             # The tools are not built for these platforms (see QT_FORCE_BUILD_TOOLS): consumers run
             # the host Qt's, which the qt tool_requires exposes through QT_HOST_PATH.
             filecontents += textwrap.dedent("""\
@@ -1079,6 +1098,16 @@ class QtConan(ConanFile):
             """)
         filecontents += 'set(CMAKE_AUTOMOC_MACRO_NAMES "Q_OBJECT" "Q_GADGET" "Q_GADGET_EXPORT" "Q_NAMESPACE" "Q_NAMESPACE_EXPORT")\n'
         save(self, os.path.join(self.package_folder, self._cmake_executables_file), filecontents)
+        if self._keeps_qt_cmake_package:
+            # Consumers load Qt's own Qt6Config.cmake (see _keeps_qt_cmake_package); the tools come
+            # from this file, as through CMakeDeps' build modules for a shared Qt.
+            extras = f'\ninclude("${{CMAKE_CURRENT_LIST_DIR}}/../../../{self._cmake_executables_file.replace(os.sep, "/")}")\n'
+            if self.settings.os == "Emscripten":
+                # Qt's qt.toolchain.cmake includes these (_qt_test_emscripten_version, which
+                # Qt6WasmMacros.cmake calls); with Conan, the emsdk package provides the toolchain instead
+                extras += 'include("${CMAKE_CURRENT_LIST_DIR}/QtPublicWasmToolchainHelpers.cmake")\n'
+            save(self, os.path.join(self.package_folder, "lib", "cmake", "Qt6", "Qt6ConfigExtras.cmake"),
+                 extras, append=True)
 
         def _create_private_module(module, dependencies):
             dependencies_string = ';'.join(f"Qt6::{dependency}" for dependency in dependencies)
@@ -1189,6 +1218,10 @@ class QtConan(ConanFile):
 
         self.cpp_info.set_property("cmake_file_name", "Qt6")
         self.cpp_info.set_property("pkg_config_name", "qt6")
+        if self._keeps_qt_cmake_package:
+            # find_package(Qt6) loads Qt's own lib/cmake/Qt6/Qt6Config.cmake from this prefix
+            self.cpp_info.set_property("cmake_find_mode", "none")
+            self.cpp_info.builddirs.append("")
 
         # consumers will need the QT_PLUGIN_PATH defined in runenv
         self.runenv_info.define("QT_PLUGIN_PATH", os.path.join(self.package_folder, "plugins"))
@@ -1602,7 +1635,8 @@ class QtConan(ConanFile):
             if self.options.get_safe("with_pulseaudio", False):
                 multimedia_reqs.append("pulseaudio::pulse")
             _create_module("Multimedia", multimedia_reqs)
-            _create_module("MultimediaWidgets", ["Multimedia", "Widgets", "Gui"])
+            if self.options.widgets:
+                _create_module("MultimediaWidgets", ["Multimedia", "Widgets", "Gui"])
             if self.options.qtdeclarative and qt_quick_enabled:
                 _create_module("MultimediaQuick", ["Multimedia", "Quick"])
             if self.options.with_ffmpeg:

@@ -1,0 +1,12 @@
+diff --git a/src/corelib/compat/removed_api.cpp b/src/corelib/compat/removed_api.cpp
+--- a/src/corelib/compat/removed_api.cpp
++++ b/src/corelib/compat/removed_api.cpp
+@@ -1252,6 +1252,8 @@
+
+ #include "qexceptionhandling.h"
+
++#include <exception>
++
+ QT_BEGIN_NAMESPACE
+ Q_NORETURN void qTerminate() noexcept
+ {

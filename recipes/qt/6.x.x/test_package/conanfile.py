@@ -21,7 +21,9 @@ class TestPackageConan(ConanFile):
     def build_requirements(self):
         self.tool_requires("cmake/[>=3.27]") # needed for `CMAKE_AUTO{tool}_EXECUTABLE` variables
         if not can_run(self):
-            self.tool_requires(self.tested_reference_str)
+            # The host Qt's tools, as for any consumer of a cross-built Qt; the tested reference
+            # itself is built for the target, which may have no tools at all (Emscripten)
+            self.tool_requires("qt/<host_version>")
 
     def generate(self):
         path = self.dependencies["qt"].package_folder.replace("\\", "/")
@@ -78,8 +80,10 @@ Prefix = {path}""")
                 bin_macos_path = os.path.join(self.cpp.build.bindirs[0], "test_macos_bundle.app", "Contents", "MacOS", "test_macos_bundle")
                 self.run(bin_macos_path, env="conanrun")
 
-        # Check that the directory exposed in the configuration exists and includes moc
-        qt_tools_dir = self.dependencies.host["qt"].conf_info.get("user.qt:tools_directory")
+        # Check that the directory exposed in the configuration exists and includes moc.
+        # When cross building, the tools come from the build context
+        qt = self.dependencies.build["qt"] if "qt" in self.dependencies.build else self.dependencies.host["qt"]
+        qt_tools_dir = qt.conf_info.get("user.qt:tools_directory")
         assert os.path.isdir(qt_tools_dir)
-        moc = os.path.join(qt_tools_dir, "moc.exe" if self.settings.os == "Windows" else "moc")
+        moc = os.path.join(qt_tools_dir, "moc.exe" if self.settings_build.os == "Windows" else "moc")
         assert os.path.exists(moc)
