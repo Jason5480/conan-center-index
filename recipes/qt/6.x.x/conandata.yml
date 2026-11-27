@@ -74,6 +74,7 @@ patches:
     - "patch_file": "patches/qtbase-removed-api-include-exception.patch"
       "patch_description": "Include <exception> for std::terminate in removed_api.cpp: libc++ in C++23 mode no longer includes it transitively (Emscripten 5.0.5, clang 23)"
       "patch_type": "portability"
+      "patch_source": "https://codereview.qt-project.org/c/qt/qtbase/+/793494"
       "base_path": "qtbase"
   "6.8.3":
     - "patch_file": "patches/remove-linkage-to-agl-framework.patch"
